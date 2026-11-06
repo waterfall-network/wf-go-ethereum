@@ -1466,13 +1466,14 @@ var bindTests = []struct {
 
 		resCh, stopCh := make(chan uint64), make(chan struct{})
 
-		go func() {
-			barSink := make(chan *OverloadBar)
-			sub, _ := contract.WatchBar(nil, barSink)
-			defer sub.Unsubscribe()
+		// subscribe before sending txs to not miss the events
+		barSink := make(chan *OverloadBar)
+		sub, _ := contract.WatchBar(nil, barSink)
+		bar0Sink := make(chan *OverloadBar0)
+		sub0, _ := contract.WatchBar0(nil, bar0Sink)
 
-			bar0Sink := make(chan *OverloadBar0)
-			sub0, _ := contract.WatchBar0(nil, bar0Sink)
+		go func() {
+			defer sub.Unsubscribe()
 			defer sub0.Unsubscribe()
 
 			for {
