@@ -127,7 +127,14 @@ func New(stack *node.Node, config *ethconfig.Config) (*Ethereum, error) {
 	if err != nil {
 		return nil, err
 	}
-	chainConfig, genesisHash, genesisErr := core.SetupGenesisBlockWithOverride(chainDb, config.Genesis, config.OverrideDelegatingStake, config.OverridePrefixFin, config.IsTestnet5, config.IsTestnet9)
+	chainConfigOverrides := &core.ChainConfigOverrides{
+		DelegatingStakeSlot:  config.OverrideDelegatingStake,
+		PrefixFinSlot:        config.OverridePrefixFin,
+		ValSyncProcSlot:      config.OverrideValSyncProc,
+		UpSecondsPerSlotFork: config.OverrideUpSecondsPerSlotFork,
+		UpSecondsPerSlot:     config.OverrideUpSecondsPerSlot,
+	}
+	chainConfig, genesisHash, genesisErr := core.SetupGenesisBlockWithOverride(chainDb, config.Genesis, chainConfigOverrides, config.IsTestnet5, config.IsTestnet9)
 	if _, ok := genesisErr.(*params.ConfigCompatError); genesisErr != nil && !ok {
 		return nil, genesisErr
 	}

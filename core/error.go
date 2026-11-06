@@ -116,6 +116,9 @@ var (
 	// ErrEmptyAuthList is returned if a set-code transaction has an empty authorization list.
 	ErrEmptyAuthList = errors.New("set-code transaction must have non-empty authorization list")
 
+	// ErrSetCodeTxNotActive is returned if a set-code transaction is processed before the ValSyncProc fork.
+	ErrSetCodeTxNotActive = errors.New("set-code transaction is not supported before ValSyncProc fork")
+
 	// ErrAuthorizationWrongChainID is returned if an authorization has an unexpected chain ID.
 	ErrAuthorizationWrongChainID = errors.New("authorization has wrong chain ID")
 

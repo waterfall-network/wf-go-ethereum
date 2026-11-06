@@ -191,13 +191,45 @@ func (e *GenesisMismatchError) Error() string {
 //
 // The returned chain configuration is never nil.
 func SetupGenesisBlock(db ethdb.Database, genesis *Genesis) (*params.ChainConfig, common.Hash, error) {
-	return SetupGenesisBlockWithOverride(db, genesis, nil, nil, false, false)
+	return SetupGenesisBlockWithOverride(db, genesis, nil, false, false)
+}
+
+// ChainConfigOverrides holds the chain config params which can be overridden
+// from the command line (TODO: remove after the forks).
+type ChainConfigOverrides struct {
+	DelegatingStakeSlot  *uint64
+	PrefixFinSlot        *uint64
+	ValSyncProcSlot      *uint64
+	UpSecondsPerSlotFork *uint64
+	UpSecondsPerSlot     *uint64
+}
+
+// apply overwrites the config params which have an override provided.
+func (o *ChainConfigOverrides) apply(config *params.ChainConfig) {
+	if o == nil || config == nil {
+		return
+	}
+	if o.DelegatingStakeSlot != nil {
+		config.ForkSlotDelegate = *o.DelegatingStakeSlot
+	}
+	if o.PrefixFinSlot != nil {
+		config.ForkSlotPrefixFin = *o.PrefixFinSlot
+	}
+	if o.ValSyncProcSlot != nil {
+		config.ForkSlotValSyncProc = *o.ValSyncProcSlot
+	}
+	if o.UpSecondsPerSlotFork != nil {
+		config.ForkSlotUpSecondsPerSlot = *o.UpSecondsPerSlotFork
+	}
+	if o.UpSecondsPerSlot != nil {
+		config.UpSecondsPerSlot = *o.UpSecondsPerSlot
+	}
 }
 
 func SetupGenesisBlockWithOverride(
 	db ethdb.Database,
 	genesis *Genesis,
-	delegatingStakeSlot, prefixFinSlot *uint64,
+	overrides *ChainConfigOverrides,
 	isTestnet5, isTestnet9 bool,
 ) (*params.ChainConfig, common.Hash, error) {
 	if genesis != nil && genesis.Config == nil {
@@ -218,12 +250,7 @@ func SetupGenesisBlockWithOverride(
 		if isTestnet9 {
 			params.OverrideTestnet9(genesis.Config)
 		}
-		if delegatingStakeSlot != nil {
-			genesis.Config.ForkSlotDelegate = *delegatingStakeSlot
-		}
-		if prefixFinSlot != nil {
-			genesis.Config.ForkSlotPrefixFin = *prefixFinSlot
-		}
+		overrides.apply(genesis.Config)
 		block, err := genesis.Commit(db)
 		log.Info("Writing custom genesis block", "hash", block.Hash().Hex(), "root", block.Root().Hex())
 		if err != nil {
@@ -277,12 +304,7 @@ func SetupGenesisBlockWithOverride(
 
 	params.OverrideDummyAddresses(newcfg)
 
-	if delegatingStakeSlot != nil {
-		newcfg.ForkSlotDelegate = *delegatingStakeSlot
-	}
-	if prefixFinSlot != nil {
-		newcfg.ForkSlotPrefixFin = *prefixFinSlot
-	}
+	overrides.apply(newcfg)
 	if err := newcfg.CheckConfigForkOrder(); err != nil {
 		return newcfg, common.Hash{}, err
 	}
@@ -307,18 +329,13 @@ func SetupGenesisBlockWithOverride(
 		if storedcfg.ForkSlotDelegate == 0 {
 			storedcfg.ForkSlotDelegate = newcfg.ForkSlotDelegate
 		}
-		if delegatingStakeSlot != nil {
-			storedcfg.ForkSlotDelegate = *delegatingStakeSlot
-		}
 		if storedcfg.ForkSlotPrefixFin == 0 {
 			storedcfg.ForkSlotPrefixFin = newcfg.ForkSlotPrefixFin
-		}
-		if prefixFinSlot != nil {
-			storedcfg.ForkSlotPrefixFin = *prefixFinSlot
 		}
 		if storedcfg.ForkSlotSubNet1 == 0 {
 			storedcfg.ForkSlotSubNet1 = newcfg.ForkSlotSubNet1
 		}
+		overrides.apply(storedcfg)
 		storedcfg.AcceptCpRootOnFinEpoch = newcfg.AcceptCpRootOnFinEpoch
 		return storedcfg, stored, nil
 	}

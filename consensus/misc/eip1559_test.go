@@ -18,6 +18,7 @@ package misc
 
 import (
 	"fmt"
+	"math"
 	"math/big"
 	"testing"
 
@@ -184,6 +185,66 @@ func TestCalcSlotBaseFee(t *testing.T) {
 			res := CalcSlotBaseFee(conf, 4, testCase.validatorsCount, maxGasAmountPerBlock, 0)
 			testutils.BigIntEquals(res, testCase.expectedBaseFee)
 		})
+	}
+}
+
+// TestCalcSlotBaseFeeUpSecondsPerSlotFork checks that the base fee follows the slot
+// duration change: shorter slots mean more blocks per year and a proportionally
+// cheaper gas.
+func TestCalcSlotBaseFeeUpSecondsPerSlotFork(t *testing.T) {
+	const (
+		forkSlot             = uint64(100)
+		validatorsCount      = uint64(2048)
+		creatorsPerSlot      = uint64(4)
+		maxGasAmountPerBlock = uint64(105000000)
+	)
+
+	newConfig := func(secondsPerSlot, forkSlotUpSecondsPerSlot, upSecondsPerSlot uint64) *params.ChainConfig {
+		return &params.ChainConfig{
+			SecondsPerSlot:           secondsPerSlot,
+			ValidatorsPerSlot:        4,
+			EffectiveBalance:         big.NewInt(3200),
+			ForkSlotReduceBaseFee:    0,
+			ForkSlotUpSecondsPerSlot: forkSlotUpSecondsPerSlot,
+			UpSecondsPerSlot:         upSecondsPerSlot,
+		}
+	}
+	calc := func(conf *params.ChainConfig, slot uint64) *big.Int {
+		return CalcSlotBaseFee(conf, creatorsPerSlot, validatorsCount, maxGasAmountPerBlock, slot)
+	}
+
+	var (
+		// slot duration changes from 6 to 3 seconds at forkSlot
+		forked = newConfig(6, forkSlot, 3)
+		// the same chains with the fork disabled, used as the reference on both sides
+		beforeFork = newConfig(6, math.MaxUint64, 0)
+		afterFork  = newConfig(3, math.MaxUint64, 0)
+	)
+
+	for _, slot := range []uint64{0, forkSlot - 1} {
+		if got, want := calc(forked, slot), calc(beforeFork, slot); got.Cmp(want) != 0 {
+			t.Fatalf("slot %d before the fork: base fee %s, want %s", slot, got, want)
+		}
+	}
+	for _, slot := range []uint64{forkSlot, forkSlot + 1, forkSlot + 10_000} {
+		if got, want := calc(forked, slot), calc(afterFork, slot); got.Cmp(want) != 0 {
+			t.Fatalf("slot %d after the fork: base fee %s, want %s", slot, got, want)
+		}
+	}
+
+	// halving the slot duration must halve the base fee
+	preFork, postFork := calc(forked, forkSlot-1), calc(forked, forkSlot)
+	want := new(big.Int).Div(preFork, big.NewInt(2))
+	if diff := new(big.Int).Abs(new(big.Int).Sub(postFork, want)); diff.Cmp(big.NewInt(1)) > 0 {
+		t.Fatalf("base fee after the fork = %s, want ~%s (half of %s)", postFork, want, preFork)
+	}
+
+	// a disabled fork must not change anything
+	disabled := newConfig(6, math.MaxUint64, 3)
+	for _, slot := range []uint64{0, forkSlot, forkSlot + 10_000} {
+		if got, want := calc(disabled, slot), calc(beforeFork, slot); got.Cmp(want) != 0 {
+			t.Fatalf("slot %d with the fork disabled: base fee %s, want %s", slot, got, want)
+		}
 	}
 }
 

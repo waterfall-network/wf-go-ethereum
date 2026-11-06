@@ -140,9 +140,11 @@ func wfSlotInfo(si *gwatcoretypes.SlotInfo) *wftypes.SlotInfo {
 		return nil
 	}
 	return &wftypes.SlotInfo{
-		GenesisTime:    si.GenesisTime,
-		SecondsPerSlot: si.SecondsPerSlot,
-		SlotsPerEpoch:  si.SlotsPerEpoch,
+		GenesisTime:              si.GenesisTime,
+		SecondsPerSlot:           si.SecondsPerSlot,
+		SlotsPerEpoch:            si.SlotsPerEpoch,
+		ForkSlotUpSecondsPerSlot: si.ForkSlotUpSecondsPerSlot,
+		UpSecondsPerSlot:         si.UpSecondsPerSlot,
 	}
 }
 
@@ -151,9 +153,11 @@ func gwatSlotInfo(si *wftypes.SlotInfo) *gwatcoretypes.SlotInfo {
 		return nil
 	}
 	return &gwatcoretypes.SlotInfo{
-		GenesisTime:    si.GenesisTime,
-		SecondsPerSlot: si.SecondsPerSlot,
-		SlotsPerEpoch:  si.SlotsPerEpoch,
+		GenesisTime:              si.GenesisTime,
+		SecondsPerSlot:           si.SecondsPerSlot,
+		SlotsPerEpoch:            si.SlotsPerEpoch,
+		ForkSlotUpSecondsPerSlot: si.ForkSlotUpSecondsPerSlot,
+		UpSecondsPerSlot:         si.UpSecondsPerSlot,
 	}
 }
 
@@ -329,5 +333,7 @@ func wfChainConfig(c *gwatparams.ChainConfig) *iface.ChainConfig {
 		ForkSlotDelegate:          c.ForkSlotDelegate,
 		ForkSlotValSyncProc:       c.ForkSlotValSyncProc,
 		ForkSlotValOpTracking:     c.ForkSlotValOpTracking,
+		ForkSlotUpSecondsPerSlot:  c.ForkSlotUpSecondsPerSlot,
+		UpSecondsPerSlot:          c.UpSecondsPerSlot,
 	}
 }

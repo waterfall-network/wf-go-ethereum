@@ -121,3 +121,5 @@ require (
 )
 
 require github.com/LFDT-Iguazu/iguazu-types v0.1.0
+
+replace github.com/LFDT-Iguazu/iguazu-types => ../wf-types

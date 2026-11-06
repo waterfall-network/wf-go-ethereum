@@ -342,11 +342,7 @@ func NewBlockChain(
 	}
 
 	// set slotInfo on startup
-	if err = bc.SetSlotInfo(&types.SlotInfo{
-		GenesisTime:    bc.Genesis().Time(),
-		SecondsPerSlot: chainConfig.SecondsPerSlot,
-		SlotsPerEpoch:  chainConfig.SlotsPerEpoch,
-	}); err != nil {
+	if err = bc.SetSlotInfo(types.NewSlotInfo(bc.Genesis().Time(), chainConfig)); err != nil {
 		return nil, err
 	}
 	log.Info("Loaded SlotInfo", "info", bc.GetSlotInfo())
@@ -549,11 +545,7 @@ func (bc *BlockChain) loadLastState() error {
 	lastFinalizedFastBlocks := bc.GetLastFinalizedFastBlock()
 
 	//load state
-	tmpSi := &types.SlotInfo{
-		GenesisTime:    bc.Genesis().Time(),
-		SecondsPerSlot: bc.Config().SecondsPerSlot,
-		SlotsPerEpoch:  bc.Config().SlotsPerEpoch,
-	}
+	tmpSi := types.NewSlotInfo(bc.Genesis().Time(), bc.Config())
 	headEpoch := tmpSi.SlotToEpoch(lfBlock.Slot())
 	if _, err := state.New(lfBlock.Root(), bc.stateCache, bc.snaps); err != nil {
 		// search valid checkpoint
@@ -898,11 +890,7 @@ func (bc *BlockChain) setHeadRecursive(head common.Hash) error {
 		return errBlockNotFound
 	}
 
-	tmpSi := &types.SlotInfo{
-		GenesisTime:    bc.Genesis().Time(),
-		SecondsPerSlot: bc.Config().SecondsPerSlot,
-		SlotsPerEpoch:  bc.Config().SlotsPerEpoch,
-	}
+	tmpSi := types.NewSlotInfo(bc.Genesis().Time(), bc.Config())
 	headEpoch := tmpSi.SlotToEpoch(headBlock.Slot())
 
 	// if block is not finalized

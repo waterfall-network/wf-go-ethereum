@@ -245,6 +245,22 @@ var (
 		Name:  "prefix-fin-fork-slot",
 		Usage: "Manually specify prefix finalization fix fork-slot, overriding the bundled setting",
 	}
+	OverrideValSyncProcFlag = cli.Uint64Flag{
+		Name:  "val-sync-proc-fork-slot",
+		Usage: "Manually specify validator sync processing fork-slot, overriding the bundled setting",
+	}
+	OverrideUpSecondsPerSlotForkFlag = cli.Uint64Flag{
+		Name:  "up-seconds-per-slot-fork-slot",
+		Usage: "Manually specify seconds per slot update fork-slot, overriding the bundled setting",
+	}
+	OverrideUpSecondsPerSlotFlag = cli.Uint64Flag{
+		Name:  "up-seconds-per-slot",
+		Usage: "Manually specify seconds per slot value applied after the update fork-slot, overriding the bundled setting",
+	}
+	CheckGasFeeCapFlag = cli.BoolFlag{
+		Name:  "check-gas-fee-cap",
+		Usage: "Enables transaction validation on 'the effective gasTipCap is negative'",
+	}
 	// TODO: uncomment after light client is implemented
 	// Light server and client settings
 	//LightServeFlag = cli.IntFlag{
@@ -1306,6 +1322,9 @@ func setTxPool(ctx *cli.Context, cfg *core.TxPoolConfig) {
 	}
 	if ctx.GlobalIsSet(TxPoolLifetimeFlag.Name) {
 		cfg.Lifetime = ctx.GlobalDuration(TxPoolLifetimeFlag.Name)
+	}
+	if ctx.GlobalIsSet(CheckGasFeeCapFlag.Name) {
+		cfg.CheckGasFeeCap = ctx.GlobalBool(CheckGasFeeCapFlag.Name)
 	}
 }
 

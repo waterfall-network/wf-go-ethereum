@@ -17,6 +17,9 @@ package slotticker
 
 import (
 	"time"
+
+	"gitlab.waterfall.network/waterfall/protocol/gwat/core/types"
+	"gitlab.waterfall.network/waterfall/protocol/gwat/log"
 )
 
 // The Ticker interface defines a type which can expose a
@@ -51,54 +54,55 @@ func (s *SlotTicker) Done() {
 }
 
 // NewSlotTicker starts and returns a new SlotTicker instance.
-func NewSlotTicker(genesisTime time.Time, secondsPerSlot uint64) *SlotTicker {
-	if genesisTime.IsZero() {
-		panic("zero genesis time")
-	}
-	ticker := &SlotTicker{
-		c:    make(chan uint64),
-		done: make(chan struct{}),
-	}
-	ticker.start(genesisTime, secondsPerSlot, Since, Until, time.After)
-	return ticker
+func NewSlotTicker(si *types.SlotInfo) *SlotTicker {
+	return NewSlotTickerWithOffset(si, 0)
 }
 
 // NewSlotTickerWithOffset starts and returns a SlotTicker instance that allows a offset of time from genesis,
-// entering a offset greater than secondsPerSlot is not allowed.
-func NewSlotTickerWithOffset(genesisTime time.Time, offset time.Duration, secondsPerSlot uint64) *SlotTicker {
-	if genesisTime.Unix() == 0 {
+// entering a offset greater than the slot duration is not allowed.
+func NewSlotTickerWithOffset(si *types.SlotInfo, offset time.Duration) *SlotTicker {
+	if si == nil || si.GenesisTime == 0 {
 		panic("zero genesis time")
 	}
-	if offset > time.Duration(secondsPerSlot)*time.Second {
+	if offset > time.Duration(si.SecondsPerSlot)*time.Second {
 		panic("invalid ticker offset")
 	}
 	ticker := &SlotTicker{
 		c:    make(chan uint64),
 		done: make(chan struct{}),
 	}
-	ticker.start(genesisTime.Add(offset), secondsPerSlot, Since, Until, time.After)
+	ticker.start(si, offset, Since, Until, time.After)
 	return ticker
 }
 
+// start emits slot numbers on the ticker channel at the start time of every slot.
+// Tick times are taken from SlotInfo rather than derived from a fixed slot duration,
+// so the ticker follows the ForkSlotUpSecondsPerSlot slot duration change.
 func (s *SlotTicker) start(
-	genesisTime time.Time,
-	secondsPerSlot uint64,
+	si *types.SlotInfo,
+	offset time.Duration,
 	since, until func(time.Time) time.Duration,
 	after func(time.Duration) <-chan time.Time) {
-	d := time.Duration(secondsPerSlot) * time.Second
+	genesisTime := time.Unix(int64(si.GenesisTime), 0)
 	go func() {
-		sinceGenesis := since(genesisTime)
-
-		var nextTickTime time.Time
-		var slot uint64
-		if sinceGenesis < d {
+		var (
+			slot         uint64
+			nextTickTime time.Time
+		)
+		sinceGenesis := since(genesisTime.Add(offset))
+		if sinceGenesis < time.Duration(si.SecondsPerSlot)*time.Second {
 			// Handle when the current time is before the genesis time.
-			nextTickTime = genesisTime
+			nextTickTime = genesisTime.Add(offset)
 			slot = 0
 		} else {
-			nextTick := sinceGenesis.Truncate(d) + d
-			nextTickTime = genesisTime.Add(nextTick)
-			slot = uint64(nextTick / d)
+			// tick on the slot following the one the current time belongs to
+			slot = si.SlotByTimestamp(uint64(genesisTime.Add(sinceGenesis).Unix())) + 1
+			startTime, err := si.StartSlotTime(slot)
+			if err != nil {
+				log.Error("Slot ticker: start slot time failed", "slot", slot, "err", err)
+				return
+			}
+			nextTickTime = startTime.Add(offset)
 		}
 
 		for {
@@ -107,7 +111,12 @@ func (s *SlotTicker) start(
 			case <-after(waitTime):
 				s.c <- slot
 				slot++
-				nextTickTime = nextTickTime.Add(d)
+				startTime, err := si.StartSlotTime(slot)
+				if err != nil {
+					log.Error("Slot ticker: start slot time failed", "slot", slot, "err", err)
+					return
+				}
+				nextTickTime = startTime.Add(offset)
 			case <-s.done:
 				return
 			}

@@ -160,6 +160,18 @@ func makeFullNode(ctx *cli.Context) (*node.Node, ethapi.Backend) {
 		val := ctx.GlobalUint64(utils.OverridePrefixFinFlag.Name)
 		cfg.Eth.OverridePrefixFin = &val
 	}
+	if ctx.GlobalIsSet(utils.OverrideValSyncProcFlag.Name) {
+		val := ctx.GlobalUint64(utils.OverrideValSyncProcFlag.Name)
+		cfg.Eth.OverrideValSyncProc = &val
+	}
+	if ctx.GlobalIsSet(utils.OverrideUpSecondsPerSlotForkFlag.Name) {
+		val := ctx.GlobalUint64(utils.OverrideUpSecondsPerSlotForkFlag.Name)
+		cfg.Eth.OverrideUpSecondsPerSlotFork = &val
+	}
+	if ctx.GlobalIsSet(utils.OverrideUpSecondsPerSlotFlag.Name) {
+		val := ctx.GlobalUint64(utils.OverrideUpSecondsPerSlotFlag.Name)
+		cfg.Eth.OverrideUpSecondsPerSlot = &val
+	}
 
 	if ctx.GlobalIsSet(utils.UnlockVerifiersFlag.Name) {
 		cfg.Node.VerifiersKeystore.UnlockAllVerifiers = ctx.GlobalBool(utils.UnlockVerifiersFlag.Name)

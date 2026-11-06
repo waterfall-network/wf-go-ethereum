@@ -193,11 +193,7 @@ func NewLightChain(odr OdrBackend, config *params.ChainConfig, checkpoint *param
 
 	bc.validatorStorage = valStore.NewStorage(config)
 
-	bc.SetSlotInfo(&types.SlotInfo{
-		GenesisTime:    bc.genesisBlock.Time(),
-		SecondsPerSlot: config.SecondsPerSlot,
-		SlotsPerEpoch:  config.SlotsPerEpoch,
-	})
+	bc.SetSlotInfo(types.NewSlotInfo(bc.genesisBlock.Time(), config))
 
 	return bc, nil
 }

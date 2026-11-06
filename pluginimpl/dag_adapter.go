@@ -65,9 +65,11 @@ func (a *wfDagAdapter) HandleSyncSpines(spines gwatCommon.HashArray) (bool, erro
 
 func (a *wfDagAdapter) HandleSyncSlotInfo(si gwatTypes.SlotInfo) (bool, error) {
 	return a.inner.HandleSyncSlotInfo(wfTypes.SlotInfo{
-		GenesisTime:    si.GenesisTime,
-		SecondsPerSlot: si.SecondsPerSlot,
-		SlotsPerEpoch:  si.SlotsPerEpoch,
+		GenesisTime:              si.GenesisTime,
+		SecondsPerSlot:           si.SecondsPerSlot,
+		SlotsPerEpoch:            si.SlotsPerEpoch,
+		ForkSlotUpSecondsPerSlot: si.ForkSlotUpSecondsPerSlot,
+		UpSecondsPerSlot:         si.UpSecondsPerSlot,
 	})
 }
 

@@ -127,6 +127,95 @@ func TestIsCpUnacceptable(t *testing.T) {
 	testutils.AssertEqual(t, false, result)
 }
 
+// TestHandleSyncSlotInfo checks that slot settings coming from the coordinating network
+// are matched against the local ones and completed with the local slot duration fork
+// settings, which the coordinator never reports.
+func TestHandleSyncSlotInfo(t *testing.T) {
+	const genesisTime = uint64(1_700_000_000)
+
+	config := &params.ChainConfig{
+		SecondsPerSlot:           6,
+		SlotsPerEpoch:            32,
+		ForkSlotUpSecondsPerSlot: 100,
+		UpSecondsPerSlot:         3,
+	}
+	localSi := types.NewSlotInfo(genesisTime, config)
+
+	coordSi := func(secondsPerSlot uint64) types.SlotInfo {
+		return types.SlotInfo{
+			GenesisTime:    genesisTime,
+			SecondsPerSlot: secondsPerSlot,
+			SlotsPerEpoch:  32,
+		}
+	}
+
+	t.Run("coordinator params match the local ones", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		bc := NewMockblockChain(ctrl)
+		bc.EXPECT().GetSlotInfo().AnyTimes().Return(localSi.Copy())
+		dag := Dag{eth: NewMockBackend(ctrl), bc: bc, downloader: NewMockethDownloader(ctrl)}
+
+		ok, err := dag.HandleSyncSlotInfo(coordSi(6))
+		testutils.AssertNoError(t, err)
+		testutils.AssertEqual(t, true, ok)
+	})
+
+	t.Run("mismatched coordinator params are rejected", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		bc := NewMockblockChain(ctrl)
+		bc.EXPECT().GetSlotInfo().AnyTimes().Return(localSi.Copy())
+		backend := NewMockBackend(ctrl)
+		backend.EXPECT().IsDevMode().Return(false)
+		dag := Dag{eth: backend, bc: bc, downloader: NewMockethDownloader(ctrl)}
+
+		ok, err := dag.HandleSyncSlotInfo(coordSi(4))
+		testutils.AssertNoError(t, err)
+		testutils.AssertEqual(t, false, ok)
+	})
+
+	t.Run("initial slot info keeps the local fork settings", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		bc := NewMockblockChain(ctrl)
+		bc.EXPECT().GetSlotInfo().AnyTimes().Return(nil)
+		bc.EXPECT().Config().AnyTimes().Return(config)
+
+		var stored *types.SlotInfo
+		bc.EXPECT().SetSlotInfo(gomock.Any()).DoAndReturn(func(si *types.SlotInfo) error {
+			stored = si
+			return nil
+		})
+		dag := Dag{eth: NewMockBackend(ctrl), bc: bc, downloader: NewMockethDownloader(ctrl)}
+
+		ok, err := dag.HandleSyncSlotInfo(coordSi(6))
+		testutils.AssertNoError(t, err)
+		testutils.AssertEqual(t, true, ok)
+		testutils.AssertEqual(t, localSi, stored)
+	})
+
+	t.Run("dev mode overrides slot info keeping the local fork settings", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		bc := NewMockblockChain(ctrl)
+		bc.EXPECT().GetSlotInfo().AnyTimes().Return(localSi.Copy())
+		bc.EXPECT().Config().AnyTimes().Return(config)
+		backend := NewMockBackend(ctrl)
+		backend.EXPECT().IsDevMode().Return(true)
+
+		var stored *types.SlotInfo
+		bc.EXPECT().SetSlotInfo(gomock.Any()).DoAndReturn(func(si *types.SlotInfo) error {
+			stored = si
+			return nil
+		})
+		dag := Dag{eth: backend, bc: bc, downloader: NewMockethDownloader(ctrl)}
+
+		ok, err := dag.HandleSyncSlotInfo(coordSi(4))
+		testutils.AssertNoError(t, err)
+		testutils.AssertEqual(t, true, ok)
+		testutils.AssertEqual(t, uint64(4), stored.SecondsPerSlot)
+		testutils.AssertEqual(t, config.ForkSlotUpSecondsPerSlot, stored.ForkSlotUpSecondsPerSlot)
+		testutils.AssertEqual(t, config.UpSecondsPerSlot, stored.UpSecondsPerSlot)
+	})
+}
+
 func TestIsCpUnacceptable_NoConfParam(t *testing.T) {
 	ctrl := gomock.NewController(t)
 
