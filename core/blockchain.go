@@ -629,9 +629,16 @@ func (bc *BlockChain) SetLastCoordinatedCheckpoint(cp *types.Checkpoint) {
 		if currCp != nil && cp.Root != currCp.Root {
 			prevCpHeader := bc.GetHeader(currCp.Spine)
 			newCpHeader := bc.GetHeader(cp.Spine)
+			// the new checkpoint spine may be not synced yet: nothing to clear then
+			if newCpHeader == nil {
+				return
+			}
 			if prevCpHeader != nil && prevCpHeader.Height > 0 && prevCpHeader.Nr() > 0 {
 				for i := prevCpHeader.Nr() + 1; i <= newCpHeader.Nr(); i++ {
 					block := bc.GetBlockByNumber(i)
+					if block == nil {
+						continue
+					}
 					bc.RemoveTxsFromPool(block.Transactions())
 					log.Info("Clear finalized tx", "finSlot", newCpHeader.Slot, "blNr", i, "txs", len(block.Transactions()))
 				}
