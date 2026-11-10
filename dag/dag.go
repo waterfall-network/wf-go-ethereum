@@ -272,6 +272,19 @@ func (d *Dag) HandleFinalize(data *types.FinalizationParams) *types.Finalization
 		}
 		// handle validator sync data
 		d.bc.AppendNotProcessedValidatorSyncData(valSyncData)
+		// skip fetching from peers if all blocks of spines are already loaded:
+		// otherwise each finalization step waits for peers which may not serve them
+		hasUnloaded, chkErr := d.hasUnloadedBlocks(spines)
+		if chkErr != nil {
+			// the check is an optimization only: on failure fall back to main sync,
+			// otherwise the same request fails again and finalization gets stuck
+			log.Warn("Handle Finalize: check unloaded blocks failed, run main sync", "syncMode", data.SyncMode, "err", chkErr)
+			hasUnloaded = true
+		}
+		if !hasUnloaded {
+			log.Info("Handle Finalize: main sync skipped (all blocks loaded)", "baseSpine", baseSpine.Hex(), "spines", len(spines))
+			break
+		}
 		if err = d.downloader.MainSync(baseSpine, spines); err != nil {
 			strErr := err.Error()
 			res.Error = &strErr
