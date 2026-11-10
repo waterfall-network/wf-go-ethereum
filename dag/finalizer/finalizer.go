@@ -391,26 +391,43 @@ func (f *Finalizer) forwardFinalization(spines *common.HashArray, baseSpine *com
 		return spines, baseSpine, downloader.ErrInvalidBaseSpine
 	}
 
-	curSlot := baseHeader.Slot
 	curNr := baseHeader.Nr()
 	curIndex := 0
+	var (
+		spineHeader *types.Header
+		spineHash   common.Hash
+		// finalized blocks after the last confirmed spine
+		segment = make([]*types.Header, 0)
+	)
 
 	for nr := curNr + 1; nr <= lfNr && curIndex < len(*spines); nr++ {
 		header := f.bc.GetHeaderByNumber(nr)
 		if header == nil {
 			return spines, baseSpine, fmt.Errorf("header not found by nr")
 		}
-		//each slot increasing have to
-		//correspond to the next spine
-		if header.Slot > curSlot {
-			curSlot = header.Slot
-			curSpine := (*spines)[curIndex]
-			if curSpine != header.Hash() {
-				break
-			}
-			curIndex++
-			baseSpine = &curSpine
+		curSpine := (*spines)[curIndex]
+		if spineHash != curSpine {
+			spineHash = curSpine
+			spineHeader = f.bc.GetHeader(curSpine)
 		}
+		// the finalization chain of spine is ordered by slot and ends with the spine,
+		// its blocks may belong to parallel branches but never exceed the spine slot.
+		if spineHeader == nil || header.Slot > spineHeader.Slot {
+			break
+		}
+		if len(segment) > 0 && header.Slot < segment[len(segment)-1].Slot {
+			break
+		}
+		segment = append(segment, header)
+		if header.Hash() != curSpine {
+			continue
+		}
+		if !isSpineDagChain(segment) {
+			break
+		}
+		curIndex++
+		baseSpine = &curSpine
+		segment = segment[:0]
 	}
 
 	resSpine := (*spines)[curIndex:]
@@ -421,4 +438,52 @@ func (f *Finalizer) forwardFinalization(spines *common.HashArray, baseSpine *com
 	)
 
 	return &resSpine, baseSpine, nil
+}
+
+// isSpineDagChain checks that the finalized blocks sequence (ordered by slot and ending
+// with the spine) matches the chain calculated by types.SpineGetDagChain:
+// it must consist of the spine ancestors only and keep the same order of blocks within a slot.
+func isSpineDagChain(chain []*types.Header) bool {
+	if len(chain) == 0 {
+		return false
+	}
+	// check order of blocks of the same slot
+	for i := 0; i < len(chain); {
+		j := i + 1
+		for j < len(chain) && chain[j].Slot == chain[i].Slot {
+			j++
+		}
+		if j-i > 1 {
+			sorted := types.OptimisticSortSlotHeaders(chain[i:j])
+			for k, h := range sorted {
+				if chain[i+k].Hash() != h {
+					return false
+				}
+			}
+		}
+		i = j
+	}
+	// all blocks have to be the spine ancestors:
+	// each ancestor finalized after the previous spine is reachable through the chain blocks only.
+	chainMap := make(map[common.Hash]*types.Header, len(chain))
+	for _, h := range chain {
+		chainMap[h.Hash()] = h
+	}
+	spine := chain[len(chain)-1]
+	visited := map[common.Hash]struct{}{spine.Hash(): {}}
+	queue := []*types.Header{spine}
+	for len(queue) > 0 {
+		cur := queue[0]
+		queue = queue[1:]
+		for _, ph := range cur.ParentHashes {
+			if _, ok := visited[ph]; ok {
+				continue
+			}
+			if parent, ok := chainMap[ph]; ok {
+				visited[ph] = struct{}{}
+				queue = append(queue, parent)
+			}
+		}
+	}
+	return len(visited) == len(chain)
 }
