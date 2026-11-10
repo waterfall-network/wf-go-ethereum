@@ -110,7 +110,7 @@ const (
 	txLookupCacheLimit         = 1024
 	TriesInMemory              = 128
 	invBlocksCacheLimit        = 512
-	optimisticSpinesCacheLimit = 128
+	optimisticSpinesCacheLimit = 65536 // whole non-finalized range walked by GetOptimisticSpines (~2.3 days of 3 s slots)
 	checkpointCacheLimit       = 16
 	// BlockChainVersion ensures that an incompatible database forces a resync from scratch.
 	//
