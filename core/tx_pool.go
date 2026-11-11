@@ -201,6 +201,10 @@ type TxPoolConfig struct {
 	Lifetime time.Duration // Maximum amount of time non-executable transaction are queued
 
 	DroppedAddresses map[common.Address]struct{}
+
+	// CheckGasFeeCap enables the validation that the effective gasTipCap
+	// is non-negative.
+	CheckGasFeeCap bool
 }
 
 // DefaultTxPoolConfig contains the default configurations for the transaction
@@ -784,13 +788,18 @@ func (pool *TxPool) validateTx(tx *types.Transaction, local bool) error {
 		return ErrTipAboveFeeCap
 	}
 	//check gas price
-	curBaseFee := pool.chain.GetLastFinalizedHeader().BaseFee
-	_, err := tx.EffectiveGasTip(curBaseFee)
-	if err != nil {
-		return err
+	if pool.config.CheckGasFeeCap {
+		curBaseFee := pool.chain.GetLastFinalizedHeader().BaseFee
+		_, err := tx.EffectiveGasTip(curBaseFee)
+		if err != nil {
+			return err
+		}
 	}
 	// EIP-7702: set-code transactions must have a destination and non-empty auth list.
 	if tx.Type() == types.SetCodeTxType {
+		if !pool.chainconfig.IsForkSlotValSyncProc(pool.chain.GetSlotInfo().CurrentSlot()) {
+			return ErrSetCodeTxNotActive
+		}
 		if tx.To() == nil {
 			return ErrSetCodeTxCreate
 		}

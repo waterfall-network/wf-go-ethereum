@@ -365,3 +365,78 @@ func TestEIP7702ValidatorDataProtected(t *testing.T) {
 		t.Errorf("Index: got %d, want 7", gotVal.Index)
 	}
 }
+
+// TestEIP7702SetCodeTxForkActivation verifies that set-code transactions are
+// rejected by preCheck before the ValSyncProc fork and accepted after it.
+func TestEIP7702SetCodeTxForkActivation(t *testing.T) {
+	key, err := crypto.GenerateKey()
+	if err != nil {
+		t.Fatalf("generate key: %v", err)
+	}
+	senderAddr := crypto.PubkeyToAddress(key.PublicKey)
+	toAddr := common.HexToAddress("0x1234")
+
+	cfg := *params.TestChainConfig
+	cfg.ChainID = big.NewInt(1337)
+	cfg.ForkSlotValSyncProc = 100
+
+	auth, err := types.SignSetCode(key, types.SetCodeAuthorization{
+		ChainID: cfg.ChainID,
+		Address: common.HexToAddress("0x00000000000000000000000000000000000000bb"),
+		Nonce:   1,
+	})
+	if err != nil {
+		t.Fatalf("sign authorization: %v", err)
+	}
+	signer := types.NewPragueSigner(cfg.ChainID)
+	tx, err := types.SignNewTx(key, signer, &types.SetCodeTx{
+		ChainID:   cfg.ChainID,
+		GasTipCap: new(big.Int),
+		GasFeeCap: new(big.Int),
+		Gas:       100_000,
+		To:        toAddr,
+		Value:     new(big.Int),
+		AuthList:  []types.SetCodeAuthorization{auth},
+	})
+	if err != nil {
+		t.Fatalf("sign tx: %v", err)
+	}
+	msg, err := tx.AsMessage(signer, nil)
+	if err != nil {
+		t.Fatalf("as message: %v", err)
+	}
+
+	tests := []struct {
+		name    string
+		slot    uint64
+		wantErr error
+	}{
+		{"before_fork", cfg.ForkSlotValSyncProc - 1, ErrSetCodeTxNotActive},
+		{"at_fork", cfg.ForkSlotValSyncProc, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			db, err := state.New(common.Hash{}, state.NewDatabase(rawdb.NewMemoryDatabase()), nil)
+			if err != nil {
+				t.Fatalf("create state: %v", err)
+			}
+			db.CreateAccount(senderAddr)
+
+			evm := vm.NewEVM(vm.BlockContext{
+				CanTransfer: func(db vm.StateDB, addr common.Address, amount *big.Int) bool { return true },
+				Transfer:    func(db vm.StateDB, a, b common.Address, v *big.Int) {},
+				BaseFee:     new(big.Int),
+				Slot:        tt.slot,
+			}, vm.TxContext{}, db, &cfg, vm.Config{NoBaseFee: true})
+
+			st := NewStateTransition(evm, nil, nil, msg, new(GasPool).AddGas(tx.Gas()))
+			err = st.preCheck()
+			if tt.wantErr == nil && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if tt.wantErr != nil && !errors.Is(err, tt.wantErr) {
+				t.Fatalf("got error %v, want %v", err, tt.wantErr)
+			}
+		})
+	}
+}

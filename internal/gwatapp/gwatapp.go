@@ -61,6 +61,9 @@ var NodeFlags = []cli.Flag{
 	utils.SmartCardDaemonPathFlag,
 	utils.OverrideDelegatingStakeFlag,
 	utils.OverridePrefixFinFlag,
+	utils.OverrideValSyncProcFlag,
+	utils.OverrideUpSecondsPerSlotForkFlag,
+	utils.OverrideUpSecondsPerSlotFlag,
 	utils.TxPoolLocalsFlag,
 	utils.TxPoolNoLocalsFlag,
 	utils.TxPoolJournalFlag,
@@ -73,6 +76,7 @@ var NodeFlags = []cli.Flag{
 	utils.TxPoolGlobalQueueFlag,
 	utils.TxPoolLifetimeFlag,
 	utils.TxPoolDroppedFlag,
+	utils.CheckGasFeeCapFlag,
 	utils.SyncModeFlag,
 	utils.ExitWhenSyncedFlag,
 	utils.GCModeFlag,
@@ -254,6 +258,18 @@ func MakeNode(args []string) (stack *node.Node, ethereum *eth.Ethereum, cliCtx *
 		if ctx.GlobalIsSet(utils.OverridePrefixFinFlag.Name) {
 			val := ctx.GlobalUint64(utils.OverridePrefixFinFlag.Name)
 			ethCfg.OverridePrefixFin = &val
+		}
+		if ctx.GlobalIsSet(utils.OverrideValSyncProcFlag.Name) {
+			val := ctx.GlobalUint64(utils.OverrideValSyncProcFlag.Name)
+			ethCfg.OverrideValSyncProc = &val
+		}
+		if ctx.GlobalIsSet(utils.OverrideUpSecondsPerSlotForkFlag.Name) {
+			val := ctx.GlobalUint64(utils.OverrideUpSecondsPerSlotForkFlag.Name)
+			ethCfg.OverrideUpSecondsPerSlotFork = &val
+		}
+		if ctx.GlobalIsSet(utils.OverrideUpSecondsPerSlotFlag.Name) {
+			val := ctx.GlobalUint64(utils.OverrideUpSecondsPerSlotFlag.Name)
+			ethCfg.OverrideUpSecondsPerSlot = &val
 		}
 
 		_, ethereum = utils.RegisterEthService(s, &ethCfg)

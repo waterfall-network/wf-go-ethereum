@@ -308,6 +308,9 @@ func (st *StateTransition) preCheck() error {
 
 	// Validate EIP-7702 set-code transaction constraints.
 	if authList := st.msg.SetCodeAuthorizations(); authList != nil {
+		if !st.evm.ChainConfig().IsForkSlotValSyncProc(st.evm.Context.Slot) {
+			return fmt.Errorf("%w (sender %v)", ErrSetCodeTxNotActive, st.msg.From().Hex())
+		}
 		if st.msg.To() == nil {
 			return fmt.Errorf("%w (sender %v)", ErrSetCodeTxCreate, st.msg.From().Hex())
 		}

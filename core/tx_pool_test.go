@@ -63,6 +63,8 @@ func init() {
 	testTxPoolConfig.AccountQueue = 64
 	testTxPoolConfig.GlobalQueue = 1024
 
+	testTxPoolConfig.CheckGasFeeCap = true
+
 	cpy := *params.TestChainConfig
 	eip1559Config = &cpy
 }

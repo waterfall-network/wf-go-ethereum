@@ -58,6 +58,10 @@ func (c Config) MarshalTOML() (interface{}, error) {
 		CheckpointOracle        *params.CheckpointOracleConfig `toml:",omitempty"`
 		OverrideDelegatingStake *uint64                        `toml:",omitempty"`
 		OverridePrefixFin       *uint64                        `toml:",omitempty"`
+		OverrideValSyncProc     *uint64                        `toml:",omitempty"`
+
+		OverrideUpSecondsPerSlotFork *uint64 `toml:",omitempty"`
+		OverrideUpSecondsPerSlot     *uint64 `toml:",omitempty"`
 	}
 	var enc Config
 	enc.Genesis = c.Genesis
@@ -102,6 +106,9 @@ func (c Config) MarshalTOML() (interface{}, error) {
 	enc.CheckpointOracle = c.CheckpointOracle
 	enc.OverrideDelegatingStake = c.OverrideDelegatingStake
 	enc.OverridePrefixFin = c.OverridePrefixFin
+	enc.OverrideValSyncProc = c.OverrideValSyncProc
+	enc.OverrideUpSecondsPerSlotFork = c.OverrideUpSecondsPerSlotFork
+	enc.OverrideUpSecondsPerSlot = c.OverrideUpSecondsPerSlot
 	return &enc, nil
 }
 
@@ -150,6 +157,10 @@ func (c *Config) UnmarshalTOML(unmarshal func(interface{}) error) error {
 		CheckpointOracle        *params.CheckpointOracleConfig `toml:",omitempty"`
 		OverrideDelegatingStake *uint64                        `toml:",omitempty"`
 		OverridePrefixFin       *uint64                        `toml:",omitempty"`
+		OverrideValSyncProc     *uint64                        `toml:",omitempty"`
+
+		OverrideUpSecondsPerSlotFork *uint64 `toml:",omitempty"`
+		OverrideUpSecondsPerSlot     *uint64 `toml:",omitempty"`
 	}
 	var dec Config
 	if err := unmarshal(&dec); err != nil {
@@ -280,6 +291,15 @@ func (c *Config) UnmarshalTOML(unmarshal func(interface{}) error) error {
 	}
 	if dec.OverridePrefixFin != nil {
 		c.OverridePrefixFin = dec.OverridePrefixFin
+	}
+	if dec.OverrideValSyncProc != nil {
+		c.OverrideValSyncProc = dec.OverrideValSyncProc
+	}
+	if dec.OverrideUpSecondsPerSlotFork != nil {
+		c.OverrideUpSecondsPerSlotFork = dec.OverrideUpSecondsPerSlotFork
+	}
+	if dec.OverrideUpSecondsPerSlot != nil {
+		c.OverrideUpSecondsPerSlot = dec.OverrideUpSecondsPerSlot
 	}
 	return nil
 }

@@ -178,6 +178,15 @@ type Config struct {
 	// OverridePrefixFin slot override (TODO: remove after the fork)
 	OverridePrefixFin *uint64 `toml:",omitempty"`
 
+	// OverrideValSyncProc slot override (TODO: remove after the fork)
+	OverrideValSyncProc *uint64 `toml:",omitempty"`
+
+	// OverrideUpSecondsPerSlotFork slot override (TODO: remove after the fork)
+	OverrideUpSecondsPerSlotFork *uint64 `toml:",omitempty"`
+
+	// OverrideUpSecondsPerSlot seconds per slot value override (TODO: remove after the fork)
+	OverrideUpSecondsPerSlot *uint64 `toml:",omitempty"`
+
 	IsTestnet5 bool `toml:",omitempty"`
 	IsTestnet9 bool `toml:",omitempty"`
 

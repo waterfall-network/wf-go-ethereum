@@ -61,25 +61,27 @@ var (
 	allocationContractAddress = common.HexToAddress("0x90c79A307836C31889Ced9050B34F9290fB860A2")
 	// MainnetChainConfig is the chain parameters to run a node on the main network.
 	MainnetChainConfig = &ChainConfig{
-		ChainID:                big.NewInt(181),
-		SecondsPerSlot:         6,
-		SlotsPerEpoch:          32,
-		EpochsPerEra:           16,
-		TransitionPeriod:       2,
-		ValidatorsStateAddress: &validatorsStateAddress,
-		ValidatorsPerSlot:      8,
-		EffectiveBalance:       big.NewInt(32000),
-		ValidatorOpExpireSlots: 14400,
-		ForkSlotSubNet1:        math.MaxUint64,
-		ForkSlotDelegate:       0,
-		ForkSlotPrefixFin:      0,
-		ForkSlotShanghai:       0,
-		ForkSlotValOpTracking:  216000,
-		ForkSlotReduceBaseFee:  216000,
-		ForkSlotValSyncProc:    math.MaxUint64,
-		ForkSlotUpValsPerSlot:  6_336_000,
-		UpValidatorsPerSlot:    25,
-		StartEpochsPerEra:      0,
+		ChainID:                  big.NewInt(181),
+		SecondsPerSlot:           6,
+		SlotsPerEpoch:            32,
+		EpochsPerEra:             16,
+		TransitionPeriod:         2,
+		ValidatorsStateAddress:   &validatorsStateAddress,
+		ValidatorsPerSlot:        8,
+		EffectiveBalance:         big.NewInt(32000),
+		ValidatorOpExpireSlots:   14400,
+		ForkSlotSubNet1:          math.MaxUint64,
+		ForkSlotDelegate:         0,
+		ForkSlotPrefixFin:        0,
+		ForkSlotShanghai:         0,
+		ForkSlotValOpTracking:    216000,
+		ForkSlotReduceBaseFee:    216000,
+		ForkSlotValSyncProc:      math.MaxUint64,
+		ForkSlotUpSecondsPerSlot: 11_884_800, // '2026-10-01T16:00:00.000Z'
+		UpSecondsPerSlot:         3,
+		ForkSlotUpValsPerSlot:    6_336_000,
+		UpValidatorsPerSlot:      25,
+		StartEpochsPerEra:        0,
 	}
 
 	// MainnetTrustedCheckpoint contains the light client trusted checkpoint for the main network.
@@ -105,26 +107,28 @@ var (
 
 	// Testnet8ChainConfig contains the chain parameters to run a node on the Testnet8.
 	Testnet8ChainConfig = &ChainConfig{
-		ChainID:                big.NewInt(8601152),
-		SecondsPerSlot:         4,
-		SlotsPerEpoch:          32,
-		EpochsPerEra:           16,
-		TransitionPeriod:       2,
-		ValidatorsStateAddress: nil,
-		ValidatorsPerSlot:      5,
-		EffectiveBalance:       big.NewInt(3200),
-		ValidatorOpExpireSlots: 21600,
-		ForkSlotSubNet1:        math.MaxUint64,
-		ForkSlotDelegate:       2729920,
-		ForkSlotPrefixFin:      4058240,
-		ForkSlotShanghai:       math.MaxUint64,
-		ForkSlotValOpTracking:  math.MaxUint64,
-		ForkSlotReduceBaseFee:  math.MaxUint64,
-		ForkSlotValSyncProc:    math.MaxUint64,
-		ForkSlotUpValsPerSlot:  math.MaxUint64,
-		UpValidatorsPerSlot:    5,
-		StartEpochsPerEra:      math.MaxUint64,
-		AcceptCpRootOnFinEpoch: testnet8AcceptCpRootOnFinEpoch,
+		ChainID:                  big.NewInt(8601152),
+		SecondsPerSlot:           4,
+		SlotsPerEpoch:            32,
+		EpochsPerEra:             16,
+		TransitionPeriod:         2,
+		ValidatorsStateAddress:   nil,
+		ValidatorsPerSlot:        5,
+		EffectiveBalance:         big.NewInt(3200),
+		ValidatorOpExpireSlots:   21600,
+		ForkSlotSubNet1:          math.MaxUint64,
+		ForkSlotDelegate:         2729920,
+		ForkSlotPrefixFin:        4058240,
+		ForkSlotShanghai:         math.MaxUint64,
+		ForkSlotValOpTracking:    math.MaxUint64,
+		ForkSlotReduceBaseFee:    math.MaxUint64,
+		ForkSlotValSyncProc:      math.MaxUint64,
+		ForkSlotUpSecondsPerSlot: math.MaxUint64,
+		UpSecondsPerSlot:         4,
+		ForkSlotUpValsPerSlot:    math.MaxUint64,
+		UpValidatorsPerSlot:      5,
+		StartEpochsPerEra:        math.MaxUint64,
+		AcceptCpRootOnFinEpoch:   testnet8AcceptCpRootOnFinEpoch,
 	}
 
 	// TestNet8TrustedCheckpoint contains the light client trusted checkpoint for the Testnet8.
@@ -154,47 +158,51 @@ var (
 	// This configuration is intentionally not using keyed fields to force anyone
 	// adding flags to the config to also have to set these fields.
 	AllEthashProtocolChanges = &ChainConfig{
-		ChainID:                big.NewInt(1337),
-		SecondsPerSlot:         4,
-		SlotsPerEpoch:          32,
-		EpochsPerEra:           8,
-		TransitionPeriod:       2,
-		ValidatorsStateAddress: nil,
-		ValidatorsPerSlot:      6,
-		EffectiveBalance:       big.NewInt(3200),
-		ValidatorOpExpireSlots: 14400,
-		ForkSlotSubNet1:        math.MaxUint64,
-		ForkSlotDelegate:       0,
-		ForkSlotPrefixFin:      0,
-		ForkSlotShanghai:       0,
-		ForkSlotValOpTracking:  0,
-		ForkSlotReduceBaseFee:  0,
-		ForkSlotValSyncProc:    math.MaxUint64,
-		ForkSlotUpValsPerSlot:  math.MaxUint64,
-		UpValidatorsPerSlot:    6,
-		StartEpochsPerEra:      0,
+		ChainID:                  big.NewInt(1337),
+		SecondsPerSlot:           4,
+		SlotsPerEpoch:            32,
+		EpochsPerEra:             8,
+		TransitionPeriod:         2,
+		ValidatorsStateAddress:   nil,
+		ValidatorsPerSlot:        6,
+		EffectiveBalance:         big.NewInt(3200),
+		ValidatorOpExpireSlots:   14400,
+		ForkSlotSubNet1:          math.MaxUint64,
+		ForkSlotDelegate:         0,
+		ForkSlotPrefixFin:        0,
+		ForkSlotShanghai:         0,
+		ForkSlotValOpTracking:    0,
+		ForkSlotReduceBaseFee:    0,
+		ForkSlotValSyncProc:      math.MaxUint64,
+		ForkSlotUpSecondsPerSlot: math.MaxUint64,
+		UpSecondsPerSlot:         4,
+		ForkSlotUpValsPerSlot:    math.MaxUint64,
+		UpValidatorsPerSlot:      6,
+		StartEpochsPerEra:        0,
 	}
 
 	TestChainConfig = &ChainConfig{
-		ChainID:                big.NewInt(1337),
-		SecondsPerSlot:         4,
-		SlotsPerEpoch:          32,
-		EpochsPerEra:           8,
-		TransitionPeriod:       2,
-		ValidatorsStateAddress: &common.Address{'1', '2', '3', '4'},
-		ValidatorsPerSlot:      6,
-		EffectiveBalance:       big.NewInt(3200),
-		ValidatorOpExpireSlots: 14400,
-		ForkSlotSubNet1:        math.MaxUint64,
-		ForkSlotDelegate:       0,
-		ForkSlotPrefixFin:      0,
-		ForkSlotShanghai:       0,
-		ForkSlotValOpTracking:  0,
-		ForkSlotReduceBaseFee:  0,
-		ForkSlotValSyncProc:    math.MaxUint64,
-		ForkSlotUpValsPerSlot:  math.MaxUint64,
-		UpValidatorsPerSlot:    6,
-		StartEpochsPerEra:      0,
+		ChainID:                  big.NewInt(1337),
+		SecondsPerSlot:           4,
+		SlotsPerEpoch:            32,
+		EpochsPerEra:             8,
+		TransitionPeriod:         2,
+		ValidatorsStateAddress:   &common.Address{'1', '2', '3', '4'},
+		ValidatorsPerSlot:        6,
+		EffectiveBalance:         big.NewInt(3200),
+		ValidatorOpExpireSlots:   14400,
+		ForkSlotSubNet1:          math.MaxUint64,
+		ForkSlotDelegate:         0,
+		ForkSlotPrefixFin:        0,
+		ForkSlotShanghai:         0,
+		ForkSlotValOpTracking:    0,
+		ForkSlotReduceBaseFee:    0,
+		ForkSlotValSyncProc:      math.MaxUint64,
+		ForkSlotUpSecondsPerSlot: math.MaxUint64,
+		UpSecondsPerSlot:         4,
+		ForkSlotUpValsPerSlot:    math.MaxUint64,
+		UpValidatorsPerSlot:      6,
+		StartEpochsPerEra:        0,
 	}
 )
 
@@ -265,15 +273,17 @@ type ChainConfig struct {
 	EffectiveBalance          *big.Int `json:"effectiveBalance"`
 	ValidatorOpExpireSlots    uint64   `json:"validatorOpExpireSlots"`
 	// Fork slots
-	ForkSlotSubNet1       uint64 `json:"forkSlotSubNet1,omitempty"`
-	ForkSlotDelegate      uint64 `json:"forkSlotDelegate,omitempty"`
-	ForkSlotPrefixFin     uint64 `json:"forkSlotPrefixFin,omitempty"`
-	ForkSlotShanghai      uint64 `json:"forkSlotShanghai,omitempty"`
-	ForkSlotValOpTracking uint64 `json:"forkSlotValOpTracking,omitempty"`
-	ForkSlotReduceBaseFee uint64 `json:"forkSlotReduceBaseFee,omitempty"`
-	ForkSlotValSyncProc   uint64 `json:"forkSlotValSyncProc,omitempty"`
-	ForkSlotUpValsPerSlot uint64 `json:"forkSlotUpValsPerSlot,omitempty"`
-	UpValidatorsPerSlot   uint64 `json:"upValidatorsPerSlot,omitempty"`
+	ForkSlotSubNet1          uint64 `json:"forkSlotSubNet1,omitempty"`
+	ForkSlotDelegate         uint64 `json:"forkSlotDelegate,omitempty"`
+	ForkSlotPrefixFin        uint64 `json:"forkSlotPrefixFin,omitempty"`
+	ForkSlotShanghai         uint64 `json:"forkSlotShanghai,omitempty"`
+	ForkSlotValOpTracking    uint64 `json:"forkSlotValOpTracking,omitempty"`
+	ForkSlotReduceBaseFee    uint64 `json:"forkSlotReduceBaseFee,omitempty"`
+	ForkSlotValSyncProc      uint64 `json:"forkSlotValSyncProc,omitempty"`
+	ForkSlotUpSecondsPerSlot uint64 `json:"forkSlotUpSecondsPerSlot,omitempty"`
+	UpSecondsPerSlot         uint64 `json:"upSecondsPerSlot,omitempty"`
+	ForkSlotUpValsPerSlot    uint64 `json:"forkSlotUpValsPerSlot,omitempty"`
+	UpValidatorsPerSlot      uint64 `json:"upValidatorsPerSlot,omitempty"`
 	// Fork eras
 	StartEpochsPerEra uint64 `json:"startEpochsPerEra"`
 
@@ -305,6 +315,7 @@ func (c *ChainConfig) String() string {
 		"ValidatorsPerSlot %v, ValidatorsStateAddress %v, EffectiveBalance: %v, ValidatorOpExpireSlots: %v, ForkSlotSubNet1: %v, "+
 		"ForkSlotDelegate: %v, ForkSlotPrefixFin: %v, ForkSlotShanghai: %v, ForkSlotValOpTracking: %v, ForkSlotReduceBaseFee: %v, "+
 		"ForkSlotValSyncProc: %v, StartEpochsPerEra: %v, AcceptCpRootOnFinEpoch: %v, ForkSlotUpValsPerSlot %v, UpValidatorsPerSlot %v, "+
+		"ForkSlotUpSecondsPerSlot %v, UpSecondsPerSlot %v, "+
 		"WaterfallDummyAddress: %+v, AllocationContractAddress: %+v}",
 		c.ChainID,
 		c.SecondsPerSlot,
@@ -326,6 +337,8 @@ func (c *ChainConfig) String() string {
 		c.AcceptCpRootOnFinEpoch,
 		c.ForkSlotUpValsPerSlot,
 		c.UpValidatorsPerSlot,
+		c.ForkSlotUpSecondsPerSlot,
+		c.UpSecondsPerSlot,
 		c.WaterfallDummyAddress,
 		c.AllocationContractAddress,
 	)
@@ -366,12 +379,27 @@ func (c *ChainConfig) IsForkSlotUpValsPerSlot(slot uint64) bool {
 	return slot >= c.ForkSlotUpValsPerSlot
 }
 
-// IsForkSlotUpValsPerSlot returns true if provided slot greater or equal of the fork slot ForkSlotUpValsPerSlot.
+// GetValidatorsPerSlot returns the number of validators per slot for the provided slot:
+// UpValidatorsPerSlot after the ForkSlotUpValsPerSlot fork, ValidatorsPerSlot otherwise.
 func (c *ChainConfig) GetValidatorsPerSlot(slot uint64) uint64 {
 	if c.IsForkSlotUpValsPerSlot(slot) && c.UpValidatorsPerSlot > 0 {
 		return c.UpValidatorsPerSlot
 	}
 	return c.ValidatorsPerSlot
+}
+
+// IsForkSlotUpSecondsPerSlot returns true if provided slot greater or equal of the fork slot ForkSlotUpSecondsPerSlot.
+func (c *ChainConfig) IsForkSlotUpSecondsPerSlot(slot uint64) bool {
+	return slot >= c.ForkSlotUpSecondsPerSlot
+}
+
+// GetSecondsPerSlot returns the slot duration in seconds for the provided slot:
+// UpSecondsPerSlot after the ForkSlotUpSecondsPerSlot fork, SecondsPerSlot otherwise.
+func (c *ChainConfig) GetSecondsPerSlot(slot uint64) uint64 {
+	if c.IsForkSlotUpSecondsPerSlot(slot) && c.UpSecondsPerSlot > 0 {
+		return c.UpSecondsPerSlot
+	}
+	return c.SecondsPerSlot
 }
 
 // CheckConfigForkOrder checks that we don't "skip" any forks, geth isn't pluggable enough
@@ -508,7 +536,11 @@ func OverrideTestnet5(conf *ChainConfig) *ChainConfig {
 	//conf.ForkSlotShanghai = 0
 	conf.ForkSlotValOpTracking = 0
 	conf.ForkSlotReduceBaseFee = 0
-	conf.ForkSlotValSyncProc = 2048
+
+	conf.ForkSlotValSyncProc = math.MaxUint64
+	conf.ForkSlotUpSecondsPerSlot = 2048
+	conf.UpSecondsPerSlot = 3
+
 	//conf.StartEpochsPerEra = 0
 	//conf.AcceptCpRootOnFinEpoch = nil
 	conf.ForkSlotUpValsPerSlot = 0

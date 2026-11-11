@@ -56,7 +56,7 @@ func CalcSlotBaseFee(config *params.ChainConfig, creatorsPerSlotCount, validator
 		validatorsAmountBig   = new(big.Float).SetUint64(validatorsCount)
 		stakeAmount           = new(big.Float).Mul(new(big.Float).SetUint64(validatorsCount), effectiveBalanceInWei)
 		secondsInYear         = new(big.Float).SetUint64(60 * 60 * 24 * 365.25)
-		slotTimeBig           = new(big.Float).SetUint64(config.SecondsPerSlot)
+		slotTimeBig           = new(big.Float).SetUint64(config.GetSecondsPerSlot(slot))
 		blocksPerSlotBig      = new(big.Float).SetUint64(creatorsPerSlotCount)
 	)
 
