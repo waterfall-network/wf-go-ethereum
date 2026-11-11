@@ -379,9 +379,23 @@ func (b *EthAPIBackend) GetPoolTransaction(hash common.Hash) *types.Transaction 
 	return b.eth.txPool.Get(hash)
 }
 
+// GetTransaction looks up the transaction like rawdb.ReadTransaction, but takes the block body
+// from the blockchain cache instead of decoding it from the database on every call.
 func (b *EthAPIBackend) GetTransaction(ctx context.Context, txHash common.Hash) (*types.Transaction, common.Hash, uint64, error) {
-	tx, blockHash, index := rawdb.ReadTransaction(b.eth.ChainDb(), txHash)
-	return tx, blockHash, index, nil
+	blockHash := rawdb.ReadTxLookupEntry(b.eth.ChainDb(), txHash)
+	if blockHash == (common.Hash{}) {
+		return nil, common.Hash{}, 0, nil
+	}
+	body := b.eth.blockchain.GetBody(blockHash)
+	if body == nil {
+		return nil, common.Hash{}, 0, nil
+	}
+	for index, tx := range body.Transactions {
+		if tx.Hash() == txHash {
+			return tx, blockHash, uint64(index), nil
+		}
+	}
+	return nil, common.Hash{}, 0, nil
 }
 
 func (b *EthAPIBackend) GetPoolNonce(ctx context.Context, addr common.Address) (uint64, error) {
