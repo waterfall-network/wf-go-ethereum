@@ -21,6 +21,8 @@ import (
 	"math/big"
 	"testing"
 
+	wftypes "github.com/LFDT-Iguazu/iguazu-types/blockdag/types"
+	gwatcommon "gitlab.waterfall.network/waterfall/protocol/gwat/common"
 	gwatcoretypes "gitlab.waterfall.network/waterfall/protocol/gwat/core/types"
 	gwatparams "gitlab.waterfall.network/waterfall/protocol/gwat/params"
 )
@@ -62,5 +64,44 @@ func TestChainConfigConversionKeepsFork(t *testing.T) {
 	})
 	if got.ForkSlotUpSecondsPerSlot != 100 || got.UpSecondsPerSlot != 3 {
 		t.Fatalf("wfChainConfig lost the fork settings: %+v", got)
+	}
+}
+
+// TestValidatorSyncConversionKeepsStakeAmount makes sure the stake part of a withdrawal
+// provided by the coordinator survives the plugin boundary in both directions.
+func TestValidatorSyncConversionKeepsStakeAmount(t *testing.T) {
+	txHash := gwatcommon.Hash{0x02}
+	gwatVs := &gwatcoretypes.ValidatorSync{
+		InitTxHash:      gwatcommon.Hash{0x01},
+		OpType:          gwatcoretypes.UpdateBalance,
+		ProcEpoch:       10,
+		Index:           7,
+		Creator:         gwatcommon.Address{0xaa},
+		Amount:          big.NewInt(1_000),
+		TxHash:          &txHash,
+		Balance:         big.NewInt(2_000),
+		ActivationEpoch: 3,
+		ExitEpoch:       9,
+		StakeAmount:     big.NewInt(600),
+	}
+
+	for name, wfVs := range map[string]*wftypes.ValidatorSync{
+		"wfValidatorSync":   wfValidatorSync(gwatVs),
+		"toWFValidatorSync": toWFValidatorSync(gwatVs),
+	} {
+		if wfVs.StakeAmount == nil || wfVs.StakeAmount.Cmp(gwatVs.StakeAmount) != 0 {
+			t.Fatalf("%s: StakeAmount = %v, want %v", name, wfVs.StakeAmount, gwatVs.StakeAmount)
+		}
+		if wfVs.StakeAmount == gwatVs.StakeAmount {
+			t.Fatalf("%s: StakeAmount must be copied, not shared", name)
+		}
+		if back := gwatValidatorSync(wfVs); back.Print() != gwatVs.Print() {
+			t.Fatalf("%s: round trip mismatch:\n got %s\nwant %s", name, back.Print(), gwatVs.Print())
+		}
+	}
+
+	gwatVs.StakeAmount = nil
+	if wfVs := wfValidatorSync(gwatVs); wfVs.StakeAmount != nil {
+		t.Fatalf("nil StakeAmount converted to %v", wfVs.StakeAmount)
 	}
 }

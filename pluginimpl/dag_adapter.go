@@ -125,6 +125,9 @@ func toWFValidatorSync(vs *gwatTypes.ValidatorSync) *wfTypes.ValidatorSync {
 	if vs.Balance != nil {
 		out.Balance = new(big.Int).Set(vs.Balance)
 	}
+	if vs.StakeAmount != nil {
+		out.StakeAmount = new(big.Int).Set(vs.StakeAmount)
+	}
 	return out
 }
 

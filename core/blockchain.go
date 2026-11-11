@@ -768,7 +768,22 @@ func (bc *BlockChain) AppendNotProcessedValidatorSyncData(valSyncData []*types.V
 					batch = bc.db.NewBatch()
 				}
 				rawdb.WriteValidatorSync(batch, vs)
+				continue
 			}
+		}
+		// fill the stake amount if the op was received before it has been provided by coordinator
+		if savedValSync := bc.GetValidatorSyncData(vs.InitTxHash); savedValSync != nil &&
+			savedValSync.StakeAmount == nil && vs.StakeAmount != nil {
+			upd := savedValSync.Copy()
+			upd.StakeAmount = new(big.Int).Set(vs.StakeAmount)
+			if npvs := bc.notProcValSyncOps[vs.Key()]; npvs != nil {
+				npvs.StakeAmount = new(big.Int).Set(vs.StakeAmount)
+			}
+			bc.valSyncCache.Add(upd.Key(), upd)
+			if batch == nil {
+				batch = bc.db.NewBatch()
+			}
+			rawdb.WriteValidatorSync(batch, upd)
 		}
 	}
 	// rm handled operations & collect keys
@@ -5131,6 +5146,7 @@ func (bc *BlockChain) handleBlockValidatorSyncTxs(block *types.Block) {
 				Amount:     v.Amount(),
 				TxHash:     &txHash,
 			}
+			bc.keepCoordinatorValSyncData(txValSyncOp)
 			log.Info("Validator sync tx",
 				"OpType", txValSyncOp.OpType,
 				"ProcEpoch", txValSyncOp.ProcEpoch,
@@ -5143,6 +5159,20 @@ func (bc *BlockChain) handleBlockValidatorSyncTxs(block *types.Block) {
 			bc.SetValidatorSyncData(txValSyncOp)
 		}
 	}
+}
+
+// keepCoordinatorValSyncData copies to the tx based validator sync data the fields
+// which are provided by coordinator only and are not stored to the tx
+// (or must not be taken from the tx as the tx creator is able to set any values).
+func (bc *BlockChain) keepCoordinatorValSyncData(vs *types.ValidatorSync) {
+	saved := bc.GetValidatorSyncData(vs.InitTxHash)
+	if saved == nil {
+		return
+	}
+	vs.Balance = saved.Balance
+	vs.ActivationEpoch = saved.ActivationEpoch
+	vs.ExitEpoch = saved.ExitEpoch
+	vs.StakeAmount = saved.StakeAmount
 }
 
 func (bc *BlockChain) RestoreValidatorSyncOp(tx *types.Transaction, header *types.Header) error {
@@ -5307,6 +5337,7 @@ func (bc *BlockChain) handleBlockValidatorSyncReceipts(block *types.Block, recei
 				Amount:     v.Amount(),
 				TxHash:     &txHash,
 			}
+			bc.keepCoordinatorValSyncData(txValSyncOp)
 			log.Info("Validator sync tx receipts",
 				"OpType", txValSyncOp.OpType,
 				"ProcEpoch", txValSyncOp.ProcEpoch,
