@@ -1,87 +1,117 @@
-# This file configures github.com/golangci/golangci-lint.
-
+version: "2"
 run:
-  timeout: 5m
   tests: false
-  # default is true. Enables skipping of directories:
-  #   vendor$, third_party$, testdata$, examples$, Godeps$, builtin$
-  skip-dirs-use-default: true
-  skip-dirs:
-    - light
-    - cmd/puppeth
-    - tests
-    - crypto/bls12381 # todo: lint after test
-  skip-files:
-    - core/genesis_alloc.go
-    - dag/test_models.go
-    - token/operation/test_utils.go
-    - cmd/gwat/accountcmd_test.go
-    - .*test*
-    - core/state/snapshot/iterator_binary.go # todo: lint after test
-    - core/blockchain_insert.go # todo: lint after test
-    - core/state/snapshot/wipe.go # todo: lint after test
 linters:
-  disable-all: true
+  default: none
   enable:
+    - durationcheck
     - goconst
-    - goimports
-    - gosimple
     - govet
     - ineffassign
     - misspell
-    - unconvert
-    - typecheck
-    - unused
     - staticcheck
-    # - bidichk
-    - durationcheck
-    - exportloopref
+    - unconvert
+    - unused
     - whitespace
-
-    # - structcheck # lots of false positives
-    # - errcheck #lot of false positives
-    # - contextcheck
-    # - errchkjson # lots of false positives
-    # - errorlint # this check crashes
-    # - exhaustive # silly check
-    # - makezero # false positives
-    # - nilerr # several intentional
-
-linters-settings:
-  gofmt:
-    simplify: true
-  goconst:
-    min-len: 3 # minimum length of string constant
-    min-occurrences: 6 # minimum number of occurrences
-
+  settings:
+    goconst:
+      min-len: 3
+      min-occurrences: 6
+    govet:
+      disable:
+        # New in Go 1.26 vet: suggests //go:fix inline rewrites, not defects.
+        - inline
+    staticcheck:
+      # golangci-lint v1 ran only the staticcheck (SA) and gosimple (S) checks;
+      # v2 merges stylecheck (ST) and quickfix (QF) into staticcheck.
+      checks:
+        - all
+        - -ST*
+        - -QF*
+  exclusions:
+    generated: lax
+    rules:
+      - linters:
+          - deadcode
+          - staticcheck
+        path: crypto/bn256/cloudflare/optate.go
+      - path: internal/build/pgp.go
+        text: 'SA1019: "golang.org/x/crypto/openpgp" is deprecated: this package is unmaintained except for security fixes.'
+      - path: core/vm/contracts.go
+        text: 'SA1019: "golang.org/x/crypto/ripemd160" is deprecated: RIPEMD-160 is a legacy hash and should not be used for new applications.'
+      - path: accounts/usbwallet/trezor.go
+        text: 'SA1019: "github.com/golang/protobuf/proto" is deprecated: Use the "google.golang.org/protobuf/proto" package instead.'
+      - path: accounts/usbwallet/trezor/
+        text: 'SA1019: "github.com/golang/protobuf/proto" is deprecated: Use the "google.golang.org/protobuf/proto" package instead.'
+      - path: ethstats/ethstats.go
+        text: 'SA4003: no value of type uint64 is less than 0'
+      - path: eth/downloader/downloader.go
+        text: field `synchroniseMock` is unused (unused)
+      - path: (.+)\.go$
+        text: 'SA1019: .*event\.TypeMux is deprecated: use Feed'
+      - path: (.+)\.go$
+        text: 'SA1019: strings.Title is deprecated'
+      - path: (.+)\.go$
+        text: 'SA1019: strings.Title has been deprecated since Go 1.18 and an alternative has been available since Go 1.0: The rule Title uses for word boundaries does not handle Unicode punctuation properly. Use golang.org/x/text/cases instead.'
+      - path: (.+)\.go$
+        text: 'SA1029: should not use built-in type string as key for value'
+      - path: (.+)\.go$
+        text: 'SA4010: this result of append is never used, except maybe in other appends'
+      - path: (.+)\.go$
+        text: 'SA1019: (package )?"?github\.com/golang/protobuf/proto"? is deprecated'
+      - path: (.+)\.go$
+        text: 'SA1019: package golang.org/x/crypto/openpgp is deprecated'
+      - path: (.+)\.go$
+        text: 'SA1019: (package )?"?golang\.org/x/crypto/ripemd160'
+      - path: (.+)\.go$
+        text: 'SA1015: using time.Tick leaks the underlying ticker'
+      # Deprecated in Go 1.21-1.26. secp256k1 keys are not supported by the new
+      # crypto/ecdsa and crypto/ecdh APIs, so the big.Int fields stay in use.
+      - path: (.+)\.go$
+        text: 'SA1019: \(crypto/ecdsa\.(PublicKey|PrivateKey)\)\.[XYD] has been deprecated'
+      - path: (.+)\.go$
+        text: 'SA1019: \(crypto/elliptic\.Curve\)\.\w+ has been deprecated'
+      # Build tooling only.
+      - path: (internal/build/|cmd/gwat/misccmd\.go)
+        text: 'SA1019: (runtime\.GOROOT|go/parser\.ParseDir) has been deprecated'
+      - path: crypto/bn256/cloudflare/
+        text: 'SA9009: ineffectual compiler directive'
+      # goconst v2 counts more occurrences than v1 in unchanged upstream code.
+      - path: (metrics/influxdb/|cmd/gwat/|core/rawdb/database\.go|eth/backend\.go|internal/ethapi/backend\.go|ethstats/)
+        linters:
+          - goconst
+    paths:
+      - (^|/)third_party/
+      - (^|/)builtin/
+      - (^|/)examples/
+      # Kept from the v1 configuration (run.skip-dirs and run.skip-files).
+      - (^|/)vendor/
+      - (^|/)testdata/
+      - (^|/)Godeps/
+      - light
+      - cmd/puppeth
+      - tests
+      - crypto/bls12381 # todo: lint after test
+      - core/genesis_alloc.go
+      - dag/test_models.go
+      - token/operation/test_utils.go
+      - cmd/gwat/accountcmd_test.go
+      - .*test*
+      - core/state/snapshot/iterator_binary.go # todo: lint after test
+      - core/blockchain_insert.go # todo: lint after test
+      - core/state/snapshot/wipe.go # todo: lint after test
 issues:
-  exclude-use-default: false
   max-issues-per-linter: 0
   max-same-issues: 0
-  exclude-rules:
-    - path: crypto/bn256/cloudflare/optate.go
-      linters:
-        - deadcode
-        - staticcheck
-    - path: internal/build/pgp.go
-      text: 'SA1019: "golang.org/x/crypto/openpgp" is deprecated: this package is unmaintained except for security fixes.'
-    - path: core/vm/contracts.go
-      text: 'SA1019: "golang.org/x/crypto/ripemd160" is deprecated: RIPEMD-160 is a legacy hash and should not be used for new applications.'
-    - path: accounts/usbwallet/trezor.go
-      text: 'SA1019: "github.com/golang/protobuf/proto" is deprecated: Use the "google.golang.org/protobuf/proto" package instead.'
-    - path: accounts/usbwallet/trezor/
-      text: 'SA1019: "github.com/golang/protobuf/proto" is deprecated: Use the "google.golang.org/protobuf/proto" package instead.'
-    - path: ethstats/ethstats.go
-      text: 'SA4003: no value of type uint64 is less than 0'
-    - path: eth/downloader/downloader.go
-      text: 'field `synchroniseMock` is unused (unused)'
-  exclude:
-    - 'SA1019: event.TypeMux is deprecated: use Feed'
-    - 'SA1019: strings.Title is deprecated'
-    - 'SA1019: strings.Title has been deprecated since Go 1.18 and an alternative has been available since Go 1.0: The rule Title uses for word boundaries does not handle Unicode punctuation properly. Use golang.org/x/text/cases instead.'
-    - 'SA1029: should not use built-in type string as key for value'
-    - 'SA4010: this result of append is never used, except maybe in other appends'
-    - 'SA1019: package github.com/golang/protobuf/proto is deprecated'
-    - 'SA1019: package golang.org/x/crypto/openpgp is deprecated'
-    - 'SA1019: package golang.org/x/crypto/ripemd160'
-    - 'SA1015: using time.Tick leaks the underlying ticker'
+formatters:
+  enable:
+    - goimports
+  settings:
+    gofmt:
+      simplify: true
+  exclusions:
+    generated: lax
+    paths:
+      - (^|/)third_party/
+      - (^|/)builtin/
+      - (^|/)examples/
