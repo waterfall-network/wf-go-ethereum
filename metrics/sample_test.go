@@ -1,3 +1,6 @@
+// Tests rely on rand.Seed for deterministic samples; it is a no-op since Go 1.24 unless randseednop=0.
+//go:debug randseednop=0
+
 package metrics
 
 import (

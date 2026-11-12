@@ -1,5 +1,5 @@
 #image: golang:1.17.2-stretch
-image: golang:1.21
+image: golang:1.26.11
 before_script:
   - echo "machine $CI_SERVER_HOST login gitlab-ci-token password $CI_JOB_TOKEN" >> ~/.netrc
   - export GOPRIVATE=${CI_SERVER_HOST}
@@ -7,7 +7,7 @@ before_script:
   - echo "Sourcing GVM scripts"
   - source ~/.gvm/scripts/gvm || echo "Failed to source GVM"
   - echo "Using GVM"
-  - gvm use go1.21.12 --default || echo "Failed to use GVM"
+  - gvm use go1.26.11 --default || echo "Failed to use GVM"
   - go version
 after_script:
   - rm ~/.netrc
@@ -31,7 +31,7 @@ stages:
 
 lint:
   stage: lint
-  image: golangci/golangci-lint:v1.52.2
+  image: golangci/golangci-lint:v2.15.0
   tags:
     - docker
   rules:
