@@ -17,6 +17,17 @@ linters:
     goconst:
       min-len: 3
       min-occurrences: 6
+    govet:
+      disable:
+        # New in Go 1.26 vet: suggests //go:fix inline rewrites, not defects.
+        - inline
+    staticcheck:
+      # golangci-lint v1 ran only the staticcheck (SA) and gosimple (S) checks;
+      # v2 merges stylecheck (ST) and quickfix (QF) into staticcheck.
+      checks:
+        - all
+        - -ST*
+        - -QF*
   exclusions:
     generated: lax
     rules:
@@ -37,7 +48,7 @@ linters:
       - path: eth/downloader/downloader.go
         text: field `synchroniseMock` is unused (unused)
       - path: (.+)\.go$
-        text: 'SA1019: event.TypeMux is deprecated: use Feed'
+        text: 'SA1019: .*event\.TypeMux is deprecated: use Feed'
       - path: (.+)\.go$
         text: 'SA1019: strings.Title is deprecated'
       - path: (.+)\.go$
@@ -47,17 +58,48 @@ linters:
       - path: (.+)\.go$
         text: 'SA4010: this result of append is never used, except maybe in other appends'
       - path: (.+)\.go$
-        text: 'SA1019: package github.com/golang/protobuf/proto is deprecated'
+        text: 'SA1019: (package )?"?github\.com/golang/protobuf/proto"? is deprecated'
       - path: (.+)\.go$
         text: 'SA1019: package golang.org/x/crypto/openpgp is deprecated'
       - path: (.+)\.go$
-        text: 'SA1019: package golang.org/x/crypto/ripemd160'
+        text: 'SA1019: (package )?"?golang\.org/x/crypto/ripemd160'
       - path: (.+)\.go$
         text: 'SA1015: using time.Tick leaks the underlying ticker'
+      # Deprecated in Go 1.21-1.26. secp256k1 keys are not supported by the new
+      # crypto/ecdsa and crypto/ecdh APIs, so the big.Int fields stay in use.
+      - path: (.+)\.go$
+        text: 'SA1019: \(crypto/ecdsa\.(PublicKey|PrivateKey)\)\.[XYD] has been deprecated'
+      - path: (.+)\.go$
+        text: 'SA1019: \(crypto/elliptic\.Curve\)\.\w+ has been deprecated'
+      # Build tooling only.
+      - path: (internal/build/|cmd/gwat/misccmd\.go)
+        text: 'SA1019: (runtime\.GOROOT|go/parser\.ParseDir) has been deprecated'
+      - path: crypto/bn256/cloudflare/
+        text: 'SA9009: ineffectual compiler directive'
+      # goconst v2 counts more occurrences than v1 in unchanged upstream code.
+      - path: (metrics/influxdb/|cmd/gwat/|core/rawdb/database\.go|eth/backend\.go|internal/ethapi/backend\.go|ethstats/)
+        linters:
+          - goconst
     paths:
-      - third_party$
-      - builtin$
-      - examples$
+      - (^|/)third_party/
+      - (^|/)builtin/
+      - (^|/)examples/
+      # Kept from the v1 configuration (run.skip-dirs and run.skip-files).
+      - (^|/)vendor/
+      - (^|/)testdata/
+      - (^|/)Godeps/
+      - light
+      - cmd/puppeth
+      - tests
+      - crypto/bls12381 # todo: lint after test
+      - core/genesis_alloc.go
+      - dag/test_models.go
+      - token/operation/test_utils.go
+      - cmd/gwat/accountcmd_test.go
+      - .*test*
+      - core/state/snapshot/iterator_binary.go # todo: lint after test
+      - core/blockchain_insert.go # todo: lint after test
+      - core/state/snapshot/wipe.go # todo: lint after test
 issues:
   max-issues-per-linter: 0
   max-same-issues: 0
@@ -70,6 +112,6 @@ formatters:
   exclusions:
     generated: lax
     paths:
-      - third_party$
-      - builtin$
-      - examples$
+      - (^|/)third_party/
+      - (^|/)builtin/
+      - (^|/)examples/
