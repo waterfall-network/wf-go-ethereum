@@ -120,4 +120,4 @@ require (
 	rsc.io/tmplfunc v0.0.3 // indirect
 )
 
-require github.com/LFDT-Iguazu/iguazu-types v0.2.0
+require github.com/LFDT-Iguazu/iguazu-types v0.3.0

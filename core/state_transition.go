@@ -64,6 +64,7 @@ type StateTransition struct {
 	gasFeeCap  *big.Int
 	gasTipCap  *big.Int
 	initialGas uint64
+	refunded   bool // the remaining gas has been returned to the sender and the gas pool
 	value      *big.Int
 	data       []byte
 	state      vm.StateDB
@@ -361,7 +362,9 @@ func (st *StateTransition) preCheck() error {
 //     e.g. ErrOutOfGas, ErrExecutionReverted
 //
 // However if any consensus issue encountered, return the error directly with
-// nil evm execution result.
+// nil evm execution result. After the ValSyncProc fork, if the issue is encountered
+// after the gas has been bought, the result with the burned gas is returned
+// along with the error.
 func (st *StateTransition) TransitionDb() (*ExecutionResult, error) {
 	// First check this message satisfies all consensus rules before
 	// applying the message. The rules include these clauses
@@ -377,6 +380,34 @@ func (st *StateTransition) TransitionDb() (*ExecutionResult, error) {
 	if err := st.preCheck(); err != nil {
 		return nil, err
 	}
+	nonce := st.state.GetNonce(st.msg.From())
+
+	result, err := st.transition()
+
+	if st.evm.ChainConfig().IsForkSlotValSyncProc(st.evm.Context.Slot) {
+		// The fee has been charged, so the tx is final whatever the outcome: consume its nonce,
+		// otherwise the same tx can be applied (and charged) again in another block
+		// and the next txs of the sender fail with a too high nonce.
+		if st.state.GetNonce(st.msg.From()) == nonce {
+			st.state.SetNonce(st.msg.From(), nonce+1)
+		}
+		// On a consensus error the purchased gas, if not refunded, is burned:
+		// report it as used to keep the receipt consistent with the charged fee.
+		if err != nil {
+			if !st.refunded {
+				st.gas = 0
+			}
+			result = &ExecutionResult{
+				UsedGas: st.gasUsed(),
+				Err:     err,
+			}
+		}
+	}
+	return result, err
+}
+
+// transition applies the message after the pre-check has been passed and the gas has been bought.
+func (st *StateTransition) transition() (*ExecutionResult, error) {
 	msg := st.msg
 	sender := vm.AccountRef(msg.From())
 
@@ -398,19 +429,11 @@ func (st *StateTransition) TransitionDb() (*ExecutionResult, error) {
 		st.evm.ChainConfig().IsForkSlotValSyncProc(st.evm.Context.Slot),
 	)
 	if err != nil {
-		if st.evm.ChainConfig().IsForkSlotValSyncProc(st.evm.Context.Slot) {
-			// Increment the nonce for the error
-			st.state.SetNonce(msg.From(), st.state.GetNonce(sender.Address())+1)
-		}
 		return nil, err
 	}
 
 	if txType != ValidatorSyncTxType {
 		if st.gas < gas {
-			if st.evm.ChainConfig().IsForkSlotValSyncProc(st.evm.Context.Slot) {
-				// Increment the nonce for the error
-				st.state.SetNonce(msg.From(), st.state.GetNonce(sender.Address())+1)
-			}
 			return nil, fmt.Errorf("%w: have %d, want %d", ErrIntrinsicGas, st.gas, gas)
 		}
 		st.gas -= gas
@@ -418,10 +441,6 @@ func (st *StateTransition) TransitionDb() (*ExecutionResult, error) {
 
 	// Check clause 6
 	if msg.Value().Sign() > 0 && !st.evm.Context.CanTransfer(st.state, msg.From(), msg.Value()) {
-		if st.evm.ChainConfig().IsForkSlotValSyncProc(st.evm.Context.Slot) {
-			// Increment the nonce for the error
-			st.state.SetNonce(msg.From(), st.state.GetNonce(sender.Address())+1)
-		}
 		return nil, fmt.Errorf("%w: address %v", ErrInsufficientFundsForTransfer, msg.From().Hex())
 	}
 
@@ -445,6 +464,11 @@ func (st *StateTransition) TransitionDb() (*ExecutionResult, error) {
 	} else {
 		// check if "to" address belongs to token, otherwise it's a contract
 		if isTokenOp {
+			// An undecodable token op is a consensus error, not a failed execution.
+			// The processor decodes the raw op itself, so validate it here.
+			if _, err := tokenOp.DecodeBytes(msg.Data()); err != nil {
+				return nil, err
+			}
 			ret, vmerr = st.tp.Call(iface.AccountRef(sender.Address()), [20]byte(st.to()), st.value, msg.Data())
 		} else if isValidatorOp {
 			ret, vmerr = st.vp.Call(iface.AccountRef(sender.Address()), [20]byte(st.to()), st.value, msg.Data(), [32]byte(msg.TxHash()))
@@ -581,6 +605,7 @@ func (st *StateTransition) refundGas(refundQuotient uint64) {
 	// Also return remaining gas to the block gas counter so it is
 	// available for the next transaction.
 	st.gp.AddGas(st.gas)
+	st.refunded = true
 }
 
 // gasUsed returns the amount of gas used up by the state transition.

@@ -107,10 +107,13 @@ func applyTransaction(
 	// Apply the transaction to the current state (included in the env).
 	result, err := ApplyMessage(evm, tokenProcessor, validatorProcessor, txMsg, gp)
 	if err != nil {
-		result = &ExecutionResult{
-			UsedGas:    0,
-			Err:        err,
-			ReturnData: nil,
+		// after ValSyncProc fork the result of a consensus error carries the burned gas
+		if result == nil {
+			result = &ExecutionResult{
+				UsedGas:    0,
+				Err:        err,
+				ReturnData: nil,
+			}
 		}
 		addErrLog(statedb, txMsg, blockHash, err)
 	} else if result.Failed() && config.IsForkSlotDelegate(header.Slot) {

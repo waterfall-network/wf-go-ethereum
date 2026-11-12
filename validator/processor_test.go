@@ -625,7 +625,7 @@ func TestTestProcessorDeposit_DelegatingStake(t *testing.T) {
 }
 
 func TestProcessorActivate(t *testing.T) {
-	activateOperation, err := operation.NewValidatorSyncOperation(0, types.Activate, initTxHash, procEpoch, 0, testmodels.Addr2, nil, &withdrawalAddress, nil, 0, 0)
+	activateOperation, err := operation.NewValidatorSyncOperation(0, types.Activate, initTxHash, procEpoch, 0, testmodels.Addr2, nil, &withdrawalAddress, nil, 0, 0, nil)
 	testutils.AssertNoError(t, err)
 
 	ctrl = gomock.NewController(t)
@@ -911,12 +911,21 @@ func TestProcessorActivate(t *testing.T) {
 				processor.ctx.Slot = bc.Config().ForkSlotValSyncProc
 				processor.ctx.Era = 20
 
+				// op ver2 is required after ForkSlotValSyncProc
+				activateOpV2, err := operation.NewValidatorSyncOperation(operation.Ver2, types.Activate, initTxHash, procEpoch, 0, testmodels.Addr2, nil, &withdrawalAddress, nil, 0, 0, nil)
+				testutils.AssertNoError(t, err)
+				opDataV2, err := operation.EncodeToBytes(activateOpV2)
+				testutils.AssertNoError(t, err)
+				msgV2 := NewMockmessage(ctrl)
+				msgV2.EXPECT().Data().AnyTimes().Return(opDataV2)
+				msgV2.EXPECT().TxHash().AnyTimes().Return(common.Hash{})
+
 				v := c.TestData.(testmodels.TestData)
 				validator := storage.NewValidator(pubKey, testmodels.Addr2, &withdrawalAddress)
 				err = processor.Storage().SetValidator(processor.state, validator)
 				testutils.AssertNoError(t, err)
 
-				call(t, processor, v.Caller, v.AddrTo, value, msg, c.Errs)
+				call(t, processor, v.Caller, v.AddrTo, value, msgV2, c.Errs)
 
 				val, err := processor.storage.GetValidator(processor.state, testmodels.Addr2)
 				testutils.AssertNoError(t, err)
@@ -1263,7 +1272,7 @@ func TestProcessorExit_DelegatingStake(t *testing.T) {
 }
 
 func TestProcessorDeactivate(t *testing.T) {
-	deactivateOp, err := operation.NewValidatorSyncOperation(0, types.Deactivate, initTxHash, procEpoch, 0, testmodels.Addr4, nil, &withdrawalAddress, nil, 0, 0)
+	deactivateOp, err := operation.NewValidatorSyncOperation(0, types.Deactivate, initTxHash, procEpoch, 0, testmodels.Addr4, nil, &withdrawalAddress, nil, 0, 0, nil)
 	testutils.AssertNoError(t, err)
 
 	ctrl = gomock.NewController(t)
@@ -1769,7 +1778,7 @@ func TestProcessorWithdrawal_DelegatingStake(t *testing.T) {
 }
 
 func TestProcessorUpdateBalance(t *testing.T) {
-	updateBalanceOperation, err := operation.NewValidatorSyncOperation(0, types.UpdateBalance, initTxHash, procEpoch, 0, testmodels.Addr6, value, &withdrawalAddress, nil, 0, 0)
+	updateBalanceOperation, err := operation.NewValidatorSyncOperation(0, types.UpdateBalance, initTxHash, procEpoch, 0, testmodels.Addr6, value, &withdrawalAddress, nil, 0, 0, nil)
 	testutils.AssertNoError(t, err)
 
 	ctrl = gomock.NewController(t)
@@ -2045,6 +2054,7 @@ func TestProcessorUpdateBalance_DelegatingStake(t *testing.T) {
 					&withdrawalAddress,
 					balance,
 					0, 0,
+					nil,
 				)
 				testutils.AssertNoError(t, err)
 
@@ -2179,6 +2189,7 @@ func TestProcessorUpdateBalance_DelegatingStake(t *testing.T) {
 					&withdrawalAddress,
 					balance,
 					0, 0,
+					nil,
 				)
 				testutils.AssertNoError(t, err)
 				bc.EXPECT().GetValidatorSyncData(
@@ -2312,6 +2323,7 @@ func TestProcessorUpdateBalance_DelegatingStake(t *testing.T) {
 					&withdrawalAddress,
 					balance,
 					0, 0,
+					nil,
 				)
 				testutils.AssertNoError(t, err)
 
@@ -2436,7 +2448,7 @@ func TestProcessorUpdateBalance_DelegatingStake(t *testing.T) {
 				expectBalances[common.HexToAddress("0x5555555555555555555555555555555555555555")], _ = new(big.Int).SetString("30000000000000000000", 10)
 
 				updateBalanceOperation, err := operation.NewValidatorSyncOperation(
-					operation.Ver2,
+					operation.Ver1,
 					types.UpdateBalance,
 					initTxHash,
 					procEpoch,
@@ -2446,6 +2458,7 @@ func TestProcessorUpdateBalance_DelegatingStake(t *testing.T) {
 					&withdrawalAddress,
 					balance,
 					0, 0,
+					nil,
 				)
 				testutils.AssertNoError(t, err)
 
@@ -2569,6 +2582,8 @@ func TestProcessorUpdateBalance_DelegatingStake(t *testing.T) {
 
 				balance, _ := new(big.Int).SetString("3100000000000000000000", 10)
 				opValue, _ := new(big.Int).SetString("200000000000000000000", 10)
+				// balance before withdrawal 3300 wat, EffectiveBalance 3200 wat: rewards 100 wat, stake 100 wat
+				stakeAmount, _ := new(big.Int).SetString("100000000000000000000", 10)
 
 				expectBalances := map[common.Address]*big.Int{}
 				defer func() {
@@ -2595,6 +2610,7 @@ func TestProcessorUpdateBalance_DelegatingStake(t *testing.T) {
 					&withdrawalAddress,
 					balance,
 					0, 0,
+					stakeAmount,
 				)
 				testutils.AssertNoError(t, err)
 
@@ -2608,6 +2624,8 @@ func TestProcessorUpdateBalance_DelegatingStake(t *testing.T) {
 					Amount:     updateBalanceOperation.Amount(),
 					Balance:    updateBalanceOperation.Balance(),
 					InitTxHash: initTxHash,
+
+					StakeAmount: updateBalanceOperation.StakeAmount(),
 				})
 
 				opData, err := operation.EncodeToBytes(updateBalanceOperation)
@@ -2744,7 +2762,7 @@ func TestProcessorValidatorSyncProcessing(t *testing.T) {
 
 	processor := NewProcessor(ctx, stateDb, bc)
 
-	activateOperation, err := operation.NewValidatorSyncOperation(0, types.Activate, initTxHash, procEpoch, testIndex, testCreatorAddress, big.NewInt(123), &withdrawalAddress, nil, 0, 0)
+	activateOperation, err := operation.NewValidatorSyncOperation(0, types.Activate, initTxHash, procEpoch, testIndex, testCreatorAddress, big.NewInt(123), &withdrawalAddress, nil, 0, 0, nil)
 	testutils.AssertNoError(t, err)
 
 	opData, err := operation.EncodeToBytes(activateOperation)
@@ -3081,7 +3099,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 
 					//TESTING VALS
 					activationEpoch uint64 = (procSlot - bc.Config().ValidatorOpExpireSlots) / bc.Config().SlotsPerEpoch
-					exitEpoch       uint64 = 0
+					exitEpoch       uint64 = math.MaxUint64
 					// expected
 					expActivationEra uint64 = procEra + postpone
 					expExitEra       uint64 = math.MaxUint64
@@ -3099,6 +3117,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					balance,
 					activationEpoch,
 					exitEpoch,
+					new(big.Int),
 				)
 				testutils.AssertNoError(t, err)
 
@@ -3114,6 +3133,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					InitTxHash:      initTxHash,
 					ActivationEpoch: updateBalanceOperation.ActivationEpoch(),
 					ExitEpoch:       updateBalanceOperation.ExitEpoch(),
+					StakeAmount:     updateBalanceOperation.StakeAmount(),
 				})
 
 				opData, err := operation.EncodeToBytes(updateBalanceOperation)
@@ -3187,7 +3207,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 
 					//TESTING VALS
 					activationEpoch uint64 = 0
-					exitEpoch       uint64 = 0
+					exitEpoch       uint64 = math.MaxUint64
 				)
 
 				updateBalanceOperation, err := operation.NewValidatorSyncOperation(
@@ -3202,6 +3222,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					balance,
 					activationEpoch,
 					exitEpoch,
+					new(big.Int),
 				)
 				testutils.AssertNoError(t, err)
 
@@ -3217,6 +3238,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					InitTxHash:      initTxHash,
 					ActivationEpoch: updateBalanceOperation.ActivationEpoch(),
 					ExitEpoch:       updateBalanceOperation.ExitEpoch(),
+					StakeAmount:     updateBalanceOperation.StakeAmount(),
 				})
 
 				opData, err := operation.EncodeToBytes(updateBalanceOperation)
@@ -3290,7 +3312,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 
 					//TESTING VALS
 					activationEpoch uint64 = (procSlot-bc.Config().ValidatorOpExpireSlots)/bc.Config().SlotsPerEpoch + 1
-					exitEpoch       uint64 = 0
+					exitEpoch       uint64 = math.MaxUint64
 				)
 
 				updateBalanceOperation, err := operation.NewValidatorSyncOperation(
@@ -3305,6 +3327,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					balance,
 					activationEpoch,
 					exitEpoch,
+					new(big.Int),
 				)
 				testutils.AssertNoError(t, err)
 
@@ -3320,6 +3343,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					InitTxHash:      initTxHash,
 					ActivationEpoch: updateBalanceOperation.ActivationEpoch(),
 					ExitEpoch:       updateBalanceOperation.ExitEpoch(),
+					StakeAmount:     updateBalanceOperation.StakeAmount(),
 				})
 
 				opData, err := operation.EncodeToBytes(updateBalanceOperation)
@@ -3412,6 +3436,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					balance,
 					activationEpoch,
 					exitEpoch,
+					new(big.Int),
 				)
 				testutils.AssertNoError(t, err)
 
@@ -3427,6 +3452,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					InitTxHash:      initTxHash,
 					ActivationEpoch: updateBalanceOperation.ActivationEpoch(),
 					ExitEpoch:       updateBalanceOperation.ExitEpoch(),
+					StakeAmount:     updateBalanceOperation.StakeAmount(),
 				})
 
 				opData, err := operation.EncodeToBytes(updateBalanceOperation)
@@ -3510,6 +3536,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					balance,
 					activationEpoch,
 					exitEpoch,
+					new(big.Int),
 				)
 				testutils.AssertNoError(t, err)
 
@@ -3525,6 +3552,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					InitTxHash:      initTxHash,
 					ActivationEpoch: updateBalanceOperation.ActivationEpoch(),
 					ExitEpoch:       updateBalanceOperation.ExitEpoch(),
+					StakeAmount:     updateBalanceOperation.StakeAmount(),
 				})
 
 				opData, err := operation.EncodeToBytes(updateBalanceOperation)
@@ -3608,6 +3636,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					balance,
 					activationEpoch,
 					exitEpoch,
+					new(big.Int),
 				)
 				testutils.AssertNoError(t, err)
 
@@ -3623,6 +3652,7 @@ func TestProcessorCheckAndFixActivationStatus(t *testing.T) {
 					InitTxHash:      initTxHash,
 					ActivationEpoch: updateBalanceOperation.ActivationEpoch(),
 					ExitEpoch:       updateBalanceOperation.ExitEpoch(),
+					StakeAmount:     updateBalanceOperation.StakeAmount(),
 				})
 
 				opData, err := operation.EncodeToBytes(updateBalanceOperation)
